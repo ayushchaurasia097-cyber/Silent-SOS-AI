@@ -3,13 +3,40 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SilentSOS AI</title>
+    <title>SilentSOS AI - Emergency Response System</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <h1>SilentSOS AI</h1>
-    <p>AI Powered Emergency Response System</p>
-    <button>SOS</button>
+    <div class="container">
+        <header>
+            <span class="badge">● AI Safety Active</span>
+            <h1>SilentSOS AI</h1>
+            <p class="subtitle">Instant GPS & Emergency Alert Response System</p>
+        </header>
+
+        <div class="sos-section">
+            <button id="sosBtn" class="sos-btn">SOS</button>
+            <p id="statusText" class="status-text">Tap SOS for 5-second emergency alert</p>
+            <button id="cancelBtn" class="cancel-btn hidden">Cancel Alert</button>
+        </div>
+
+        <div id="alertBox" class="alert-box hidden">
+            <h3>🚨 Emergency Alert Ready!</h3>
+            <p id="locationInfo">Fetching GPS coordinates...</p>
+            <a id="mapLink" href="#" target="_blank" class="action-link hidden">📍 Open Live Location on Google Maps</a>
+            <a id="whatsappLink" href="#" target="_blank" class="whatsapp-btn hidden">📲 Send Instant Alert on WhatsApp</a>
+        </div>
+
+        <div class="contacts-card">
+            <h2>Trusted Emergency Contacts</h2>
+            <div class="input-group">
+                <input type="text" id="contactName" placeholder="Name (e.g. Papa, Mom)">
+                <input type="tel" id="contactPhone" placeholder="Phone (e.g. 919876543210)">
+                <button id="addContactBtn">Add</button>
+            </div>
+            <ul id="contactList"></ul>
+        </div>
+    </div>
 
     <script src="script.js"></script>
 </body>
