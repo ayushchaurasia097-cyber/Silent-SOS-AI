@@ -1,184 +1,118 @@
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-}
+document.addEventListener("DOMContentLoaded", () => {
+    const sosBtn = document.getElementById("sosBtn");
+    const cancelBtn = document.getElementById("cancelBtn");
+    const statusText = document.getElementById("statusText");
+    const alertBox = document.getElementById("alertBox");
+    const locationInfo = document.getElementById("locationInfo");
+    const mapLink = document.getElementById("mapLink");
+    const whatsappLink = document.getElementById("whatsappLink");
 
-body {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background: #0B1F3A;
-    color: #ffffff;
-    display: flex;
-    justify-content: center;
-    padding: 30px 15px;
-    min-height: 100vh;
-}
+    const contactName = document.getElementById("contactName");
+    const contactPhone = document.getElementById("contactPhone");
+    const addContactBtn = document.getElementById("addContactBtn");
+    const contactList = document.getElementById("contactList");
 
-.container {
-    width: 100%;
-    max-width: 460px;
-    text-align: center;
-}
+    let countdownTimer = null;
+    let contacts = JSON.parse(localStorage.getItem("sosContacts")) || [];
 
-.badge {
-    background: rgba(16, 185, 129, 0.15);
-    color: #10B981;
-    padding: 5px 12px;
-    border-radius: 20px;
-    font-size: 13px;
-    font-weight: 600;
-}
+    function renderContacts() {
+        contactList.innerHTML = "";
+        if (contacts.length === 0) {
+            contactList.innerHTML = `<li style="color:#94A3B8; justify-content:center;">No contacts saved yet</li>`;
+            return;
+        }
+        contacts.forEach((c, index) => {
+            const li = document.createElement("li");
+            li.innerHTML = `
+                <span><strong>${c.name}</strong> (${c.phone})</span>
+                <button class="delete-btn" onclick="deleteContact(${index})">Remove</button>
+            `;
+            contactList.appendChild(li);
+        });
+    }
 
-h1 {
-    margin-top: 12px;
-    font-size: 32px;
-}
+    window.deleteContact = function (index) {
+        contacts.splice(index, 1);
+        localStorage.setItem("sosContacts", JSON.stringify(contacts));
+        renderContacts();
+    };
 
-.subtitle {
-    color: #94A3B8;
-    font-size: 14px;
-    margin-top: 6px;
-}
+    addContactBtn.addEventListener("click", () => {
+        const name = contactName.value.trim();
+        const phone = contactPhone.value.trim().replace(/\D/g, "");
+        if (!name || !phone) {
+            alert("Please enter both Name and Phone Number!");
+            return;
+        }
+        contacts.push({ name, phone });
+        localStorage.setItem("sosContacts", JSON.stringify(contacts));
+        contactName.value = "";
+        contactPhone.value = "";
+        renderContacts();
+    });
 
-.sos-section {
-    margin: 35px 0;
-}
+    sosBtn.addEventListener("click", () => {
+        if (countdownTimer) return;
+        let seconds = 5;
+        statusText.textContent = `Sending SOS alert in ${seconds}s...`;
+        cancelBtn.classList.remove("hidden");
 
-.sos-btn {
-    width: 150px;
-    height: 150px;
-    border-radius: 50%;
-    background: radial-gradient(circle, #FF3B3B, #B91C1C);
-    color: white;
-    font-size: 32px;
-    font-weight: bold;
-    border: 6px solid rgba(255, 59, 59, 0.35);
-    cursor: pointer;
-    box-shadow: 0 0 30px rgba(255, 59, 59, 0.5);
-    transition: transform 0.2s;
-}
+        countdownTimer = setInterval(() => {
+            seconds--;
+            if (seconds > 0) {
+                statusText.textContent = `Sending SOS alert in ${seconds}s...`;
+            } else {
+                clearInterval(countdownTimer);
+                countdownTimer = null;
+                cancelBtn.classList.add("hidden");
+                triggerEmergencyAlert();
+            }
+        }, 1000);
+    });
 
-.sos-btn:active {
-    transform: scale(0.95);
-}
+    cancelBtn.addEventListener("click", () => {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+        cancelBtn.classList.add("hidden");
+        statusText.textContent = "SOS Cancelled. Tap SOS anytime.";
+    });
 
-.status-text {
-    margin-top: 15px;
-    color: #CBD5E1;
-    font-size: 14px;
-}
+    function triggerEmergencyAlert() {
+        statusText.textContent = "🚨 SOS Triggered!";
+        alertBox.classList.remove("hidden");
+        locationInfo.textContent = "Fetching live GPS coordinates...";
 
-.cancel-btn {
-    margin-top: 12px;
-    background: #334155;
-    color: white;
-    border: none;
-    padding: 8px 20px;
-    border-radius: 20px;
-    cursor: pointer;
-}
+        if ("geolocation" in navigator) {
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const lat = position.coords.latitude.toFixed(5);
+                    const lng = position.coords.longitude.toFixed(5);
+                    const googleMapsUrl = `https://google.com{lat},${lng}`;
 
-.alert-box {
-    background: #132A4A;
-    border: 1px solid #EF4444;
-    border-radius: 12px;
-    padding: 18px;
-    margin-bottom: 25px;
-}
+                    locationInfo.textContent = `Live Coordinates: ${lat}, ${lng}`;
+                    mapLink.href = googleMapsUrl;
+                    mapLink.classList.remove("hidden");
 
-.alert-box h3 {
-    color: #FCA5A5;
-    margin-bottom: 8px;
-}
+                    const message = encodeURIComponent(
+                        `🚨 EMERGENCY SOS! I need help immediately. My live location: ${googleMapsUrl}`
+                    );
+                    const targetPhone = contacts.length > 0 ? contacts[0].phone : "";
+                    whatsappLink.href = `https://wa.me{targetPhone}?text=${message}`;
+                    whatsappLink.classList.remove("hidden");
+                },
+                () => {
+                    locationInfo.textContent = "Location permission denied. Enable GPS to share exact coordinates.";
+                    const message = encodeURIComponent("🚨 EMERGENCY SOS! I need help immediately.");
+                    const targetPhone = contacts.length > 0 ? contacts[0].phone : "";
+                    whatsappLink.href = `https://wa.me{targetPhone}?text=${message}`;
+                    whatsappLink.classList.remove("hidden");
+                }
+            );
+        } else {
+            locationInfo.textContent = "Geolocation not supported on this browser.";
+        }
+    }
 
-#locationInfo {
-    font-size: 13px;
-    color: #E2E8F0;
-    margin-bottom: 12px;
-}
+    renderContacts();
+});
 
-.action-link, .whatsapp-btn {
-    display: block;
-    text-decoration: none;
-    padding: 10px;
-    border-radius: 8px;
-    font-size: 14px;
-    font-weight: 600;
-    margin-top: 8px;
-}
-
-.action-link {
-    background: #1E3A8A;
-    color: #93C5FD;
-}
-
-.whatsapp-btn {
-    background: #16A34A;
-    color: white;
-}
-
-.contacts-card {
-    background: #132A4A;
-    border-radius: 12px;
-    padding: 20px;
-    text-align: left;
-}
-
-.contacts-card h2 {
-    font-size: 17px;
-    margin-bottom: 14px;
-}
-
-.input-group {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 15px;
-}
-
-.input-group input {
-    flex: 1;
-    padding: 9px;
-    border-radius: 6px;
-    border: 1px solid #334155;
-    background: #0B1F3A;
-    color: white;
-    font-size: 13px;
-    min-width: 0;
-}
-
-.input-group button {
-    background: #2563EB;
-    color: white;
-    border: none;
-    padding: 9px 14px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-weight: 600;
-}
-
-#contactList {
-    list-style: none;
-}
-
-#contactList li {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: #0B1F3A;
-    padding: 10px 12px;
-    border-radius: 6px;
-    margin-bottom: 8px;
-    font-size: 14px;
-}
-
-.delete-btn {
-    background: transparent;
-    border: none;
-    color: #F87171;
-    cursor: pointer;
-    font-size: 13px;
-}
-
-.hidden {
-    display: none;
-}
